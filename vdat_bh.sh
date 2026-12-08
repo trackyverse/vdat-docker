@@ -1,6 +1,5 @@
-#
-# THIS IS IT! It works  
-# !/usr/bin/env bash
+#!/usr/bin/env bash
+# THIS IS IT! It works 
 # set pipe fail 
 set -euo pipefail
 
@@ -57,6 +56,7 @@ else
     echo -e "vdat.exe not found in current directory."
     exit 1
   fi
+  
 # get the full path to vdat 
 VDAT_FULL_PATH="$(cd "$VDAT_DIR" && pwd)/vdat.exe"
 
