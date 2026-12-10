@@ -65,14 +65,24 @@ else
   echo "Using: $VDAT_FULL_PATH"
 
   # Run vdat.exe with Wine in the container 
-  # using "$@" allows us to give any command that is valid to vdat.exe
-  # no more needing to mount the files and then back and forth and 
-  # specificy specifc comands 
-  # right now it will drop this into /data... this may need to be changed. 
+  ## Parse arguments for files, mount and add the container path if found
+  DATA_DIR="$PWD"
+  ARGS=()
+  
+  for a in "$@"; do
+    if [[ -f "$a" ]]; then
+      DATA_DIR="$(cd "$(dirname "$a")" && pwd -P)"
+      a="$(basename "$a")"
+    fi
+    ARGS+=("$a")
+  done
+
+  ## Run container. Use ${ARGS[@]+"${ARGS[@]}"} to make sure empty arguments pass to vdat  
   docker run --rm $DOCKER_PLATFORM \
-    -v "$VDAT_FULL_PATH":/vdat.exe \
-    -v "$PWD":/data \
+    -v "$VDAT_DIR":/vdat_exe \
+    -v "$DATA_DIR":/data \
+    -w /data \
     "$VDAT_DOCKER" \
-    wine /vdat.exe "$@"
+    wine /vdat_exe/vdat.exe ${ARGS[@]+"${ARGS[@]}"} 
 fi
 #####
