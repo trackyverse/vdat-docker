@@ -1,3 +1,10 @@
-Fathom_Installer.msi
+# Innovasea proprietary files
 vdat.exe
+*.msi
+*.zip
+
+# Test files
+*.vdat
+
+# Mac files
 .DS_Store
