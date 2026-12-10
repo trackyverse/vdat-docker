@@ -74,10 +74,11 @@ fi
     DOCKER_PLATFORM="--platform linux/amd64"
   fi
 
+
   # Run vdat.exe with Wine in the container 
   # using "$@" allows us to give any command that is valid to vdat.exe
-  # no more needing to mount the files and then move back and forth and 
-  # specificy specifc comands 
+  # no more needing to mount the files the way you previosuly doing 
+  # and then move back and forth and specificy specifc comands 
   # right now it will drop this into /data... this may need to be changed. 
   docker run --rm $DOCKER_PLATFORM \
     -v "$VDAT_DIR":/vdat_exe \
