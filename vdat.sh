@@ -1,87 +1,88 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
-VDAT_DIR="$HOME/vdat"
 
+##### Set up necessary directories and variables #####
+# Set the directory where vdat.exe is/will be stored. Default is $HOME/vdat.
+VDAT_DIR="${VDAT_DIR:-$HOME/vdat}"
+mkdir -p "$VDAT_DIR"
 
-if [[ ! -d "$VDAT_DIR" ]]; then
-  mkdir -p "$VDAT_DIR"
+# vdat-docker image name. Default is untagged name from the registry
+VDAT_DOCKER="${VDAT_DOCKER:-ghcr.io/trackyverse/vdat}"
+
+# we need to ID host arch to get the correct build
+HOST_ARCH=$(uname -m)
+# Default docker platform option empty
+DOCKER_PLATFORM=""
+
+# If host is arm64 (Macs: M1, etc.), force amd64 since vdat is x86-64
+if [ "$HOST_ARCH" = "aarch64" ] || [ "$HOST_ARCH" = "arm64" ]; then
+  DOCKER_PLATFORM="--platform linux/amd64"
 fi
+#####
 
-if [[ -e $1 && $1 =~ .*\.msi$ ]]; then
+##### Extract vdat.exe from the Fathom Connect installer if an MSI is provided #####
+if [[ -n ${1:-} && -e ${1:-} && ${1:-} =~ .*\.msi$ ]]; then
   echo "Extracting $1"
 
-  # create a temporary directory and delete on exit
-  VDAT_TEMP_DIR=$(mktemp -d)
-  trap 'rm -rf "$VDAT_TEMP_DIR"' EXIT
-
-
-  # copy the Fathom Connect installer to the temp directory
-  cp $1 $VDAT_TEMP_DIR/fathom_connect.msi
+  # Get the full .msi path
+  MSI_PATH="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 
   # Pull out vdat.exe from the Fathom Connect installer
   ## --rm -> remove container after run
-  ## -v -> mount temporary directory to /VDAT in container
-  ## ghcr.io/trackyverse/vdat sh -c -> run the following commands in a shell
+  ## -v _> mount the .msi file to /tmp/fathom_connect.msi in container
+  ## -v -> mount the ~/vdat directory to /VDAT in container
+  ## $VDAT_DOCKER -c -> run the following commands in a shell
   ##    within the container
   ## msiextract fathom_connect.msi > /dev/null -> extract the .msi file and 
   ##    suppress output
   ## mv Innovasea/Fathom\ Connect/vdat.exe /VDAT/vdat.exe -> move the extracted
-  ##    vdat.exe file to the mounted directory
+  ##    vdat.exe file to the mounted ~/vdat directory
 
-  docker run --rm \
-    -v $VDAT_TEMP_DIR:/VDAT \
-    ghcr.io/trackyverse/vdat sh -c \
-      "msiextract fathom_connect.msi > /dev/null; \
-      mv Innovasea/Fathom\ Connect/vdat.exe /VDAT/vdat.exe;
-      rm -rf Innovasea"
+  docker run --rm $DOCKER_PLATFORM \
+    -v $MSI_PATH:/tmp/fathom_connect.msi \
+    -v $VDAT_DIR:/VDAT \
+    -w /tmp \
+    "$VDAT_DOCKER" sh -c \
+      "msiextract /tmp/fathom_connect.msi > /dev/null && \
+      mv Innovasea/Fathom\ Connect/vdat.exe /VDAT/vdat.exe"
 
-# Copy vdat.exe to the vdat directory
-  cp "$VDAT_TEMP_DIR/vdat.exe" "$VDAT_DIR/"
-  echo "vdat.exe extracted to $VDAT_DIR"
-  
-  # cp $VDAT_TEMP_DIR/vdat.exe .
+  echo "vdat.exe extracted to $VDAT_DIR/vdat.exe"
+#####
 
-  # clean up temporary directory
-  rm -rf $VDAT_TEMP_DIR
 
-# If the first argument is not an MSI, run vdat.exe with Wine 
+
+##### If the first argument is not an MSI, run vdat.exe with Wine #####
 else
-
-
-  # Check that vdat.exe exists in the package directory
-  if [[ ! -e "$VDAT_DIR/vdat.exe" ]]; then
-    echo "vdat.exe not found in directory: $VDAT_DIR"
-    exit 1
-  fi
   # get the full path of vdat  
-
   VDAT_FULL_PATH="$(cd "$VDAT_DIR" && pwd)/vdat.exe"
 
-# error if vdate is missing at full path it shouldnt 
-if [[ ! -f "$VDAT_FULL_PATH" ]]; then
-  echo "ERROR: vdat.exe is missing at '$VDAT_FULL_PATH'"
-  exit 1
-fi
-  echo "Using: $VDAT_FULL_PATH"
-   # we need to ID host arch to get the correct build
-  HOST_ARCH=$(uname -m)
-  # Default docker platform option empty
-  DOCKER_PLATFORM=""
-
-  # If host is arm64 (M1, etc. Macs), force amd64 since vdat is x86-64
-  if [ "$HOST_ARCH" = "aarch64" ] || [ "$HOST_ARCH" = "arm64" ]; then
-    DOCKER_PLATFORM="--platform linux/amd64"
+  # error if vdat is missing at full the path
+  if [[ ! -f "$VDAT_FULL_PATH" ]]; then
+    echo "ERROR: vdat.exe is missing at '$VDAT_FULL_PATH'"
+    exit 1
   fi
 
+  echo "Using: $VDAT_FULL_PATH"
+
   # Run vdat.exe with Wine in the container 
-  # using "$@" allows us to give any command that is valid to vdat.exe
-  # no more needing to mount the files and then move back and forth and 
-  # specificy specifc comands 
-  # right now it will drop this into /data... this may need to be changed. 
+  ## Parse arguments for files, mount and add the container path if found
+  DATA_DIR="$PWD"
+  ARGS=()
+  
+  for a in "$@"; do
+    if [[ -f "$a" ]]; then
+      DATA_DIR="$(cd "$(dirname "$a")" && pwd -P)"
+      a="$(basename "$a")"
+    fi
+    ARGS+=("$a")
+  done
+
+  ## Run container. Use ${ARGS[@]+"${ARGS[@]}"} to make sure empty arguments pass to vdat  
   docker run --rm $DOCKER_PLATFORM \
     -v "$VDAT_DIR":/vdat_exe \
-    -v "$PWD":/data -w /data \
-    ghcr.io/trackyverse/vdat \
-    wine /vdat_exe/vdat.exe "$@"
+    -v "$DATA_DIR":/data \
+    -w /data \
+    "$VDAT_DOCKER" \
+    wine /vdat_exe/vdat.exe ${ARGS[@]+"${ARGS[@]}"} 
 fi
+#####
