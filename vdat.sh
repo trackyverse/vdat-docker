@@ -38,14 +38,12 @@ if [[ -e $1 && $1 =~ .*\.msi$ ]]; then
 
 # Copy vdat.exe to the vdat directory
   cp "$VDAT_TEMP_DIR/vdat.exe" "$VDAT_DIR/"
-  echo "vdat.exe copied to $VDAT_DIR"
+  echo "vdat.exe extracted to $VDAT_DIR"
   
   # cp $VDAT_TEMP_DIR/vdat.exe .
 
   # clean up temporary directory
   rm -rf $VDAT_TEMP_DIR
-
-  echo "vdat.exe extracted to $PWD"
 
 # If the first argument is not an MSI, run vdat.exe with Wine 
 else
