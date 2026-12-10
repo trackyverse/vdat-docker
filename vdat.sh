@@ -58,7 +58,7 @@ else
 
   VDAT_FULL_PATH="$(cd "$VDAT_DIR" && pwd)/vdat.exe"
 
-# errror if vdate is missing at full path it shouldnt 
+# error if vdate is missing at full path it shouldnt 
 if [[ ! -f "$VDAT_FULL_PATH" ]]; then
   echo "ERROR: vdat.exe is missing at '$VDAT_FULL_PATH'"
   exit 1
@@ -80,9 +80,8 @@ fi
   # specificy specifc comands 
   # right now it will drop this into /data... this may need to be changed. 
   docker run --rm $DOCKER_PLATFORM \
-    -e WINEDEBUG=-all \
-    -v "$VDAT_DIR":/VDAT \
+    -v "$VDAT_DIR":/vdat_exe \
     -v "$PWD":/data -w /data \
     ghcr.io/trackyverse/vdat \
-    wine /VDAT/vdat.exe "$@"
+    wine /vdat_exe/vdat.exe "$@"
 fi
