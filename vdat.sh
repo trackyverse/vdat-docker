@@ -3,11 +3,11 @@ set -euo pipefail
 
 ##### Set up necessary directories and variables #####
 # Set the directory where vdat.exe is/will be stored. Default is $HOME/vdat.
-VDAT_DIR="$HOME/vdat"
+VDAT_DIR="${VDAT_DIR:-$HOME/vdat}"
 mkdir -p "$VDAT_DIR"
 
 # vdat-docker image name. Default is untagged name from the registry
-VDAT_DOCKER="ghcr.io/trackyverse/vdat"
+VDAT_DOCKER="${VDAT_DOCKER:-ghcr.io/trackyverse/vdat}"
 
 # we need to ID host arch to get the correct build
 HOST_ARCH=$(uname -m)
