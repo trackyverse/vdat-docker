@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## THIS IS IT! It works 
+
 set -euo pipefail
 VDAT_DIR="$HOME/vdat"
 
