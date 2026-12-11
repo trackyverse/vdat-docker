@@ -78,7 +78,6 @@ else
       # this is the parent mountpoint, use in docker mount command
       OUT_FOLDER=${a#*=}
       OUTPUT_DIR="$(cd "$(dirname ${OUT_FOLDER})" && pwd -P)/${OUT_FOLDER}"
-      echo "setting output folder to ${OUTPUT_DIR}"
       D_ARGS+=('--output=/output') # give this path to the containerized exe
       ;;
       *) 
@@ -113,8 +112,6 @@ docker_command="""docker run --rm ${DOCKER_PLATFORM} \
 docker_command+=""" -w /data \
     "${VDAT_DOCKER}" \
     wine /vdat_exe/vdat.exe ${D_ARGS[@]+"${D_ARGS[@]}"} """
-
-echo $docker_command
 
 eval "$docker_command"
 
