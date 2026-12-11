@@ -72,7 +72,6 @@ else
   OUTPUT_DIR=""
 
   for a in ${args[@]}; do
-    echo $a
     case "$a" in
       --output=*)
         # separate output folder requested - set up an output mountpoint
@@ -101,11 +100,6 @@ else
     esac
     
   done
-
-# Test to see if we've got the right ARGS for internal and external
-echo ${args[@]+"${args[@]}"} # what the main call was
-echo ${D_ARGS[@]+"${D_ARGS[@]}"} # what the internal VM sees
-echo ${DATA_DIR}
 
   ## Run container. Use ${D_ARGS[@]+"${D_ARGS[@]}"} to make sure empty arguments pass to vdat  
 docker_command="""docker run --rm ${DOCKER_PLATFORM} \
