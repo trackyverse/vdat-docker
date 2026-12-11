@@ -67,22 +67,63 @@ else
   # Run vdat.exe with Wine in the container 
   ## Parse arguments for files, mount and add the container path if found
   DATA_DIR="$PWD"
-  ARGS=()
-  
-  for a in "$@"; do
-    if [[ -f "$a" ]]; then
-      DATA_DIR="$(cd "$(dirname "$a")" && pwd -P)"
-      a="$(basename "$a")"
-    fi
-    ARGS+=("$a")
+  args=( "$@" ) # make an arguments variable, since no matter what, we want to pass all arguments thru.
+  D_ARGS=( )
+  OUTPUT_DIR=""
+
+  for a in ${args[@]}; do
+    echo $a
+    case "$a" in
+      --output=*)
+        # separate output folder requested - set up an output mountpoint
+      # this is the parent mountpoint, use in docker mount command
+      OUT_FOLDER=${a#*=}
+      OUTPUT_DIR="$(cd "$(dirname ${OUT_FOLDER})" && pwd -P)/${OUT_FOLDER}"
+      echo "setting output folder to ${OUTPUT_DIR}"
+      D_ARGS+=('--output=/output') # give this path to the containerized exe
+      ;;
+      *) 
+      # in all other cases
+      # we want to handle the undecorated 'target' argument
+      if [[ -f "$a" ]]; then
+        # the argument is a file.
+        DATA_DIR="$(cd "$(dirname "$a")" && pwd -P)"
+        # set the arg to the basename of the file
+        a="$(basename "$a")"
+      elif [[ -d "$a" ]]; then
+        # the argument is a folder - does this change anything about the call?
+        DATA_DIR="$(cd "$(dirname "$a")" && pwd -P)"
+        a="/data/"
+      fi
+      # otherwise, pass the argument unchanged
+      D_ARGS+=("$a")
+      ;;
+    esac
+    
   done
 
-  ## Run container. Use ${ARGS[@]+"${ARGS[@]}"} to make sure empty arguments pass to vdat  
-  docker run --rm $DOCKER_PLATFORM \
-    -v "$VDAT_DIR":/vdat_exe \
-    -v "$DATA_DIR":/data \
-    -w /data \
-    "$VDAT_DOCKER" \
-    wine /vdat_exe/vdat.exe ${ARGS[@]+"${ARGS[@]}"} 
+# Test to see if we've got the right ARGS for internal and external
+echo ${args[@]+"${args[@]}"} # what the main call was
+echo ${D_ARGS[@]+"${D_ARGS[@]}"} # what the internal VM sees
+echo ${DATA_DIR}
+
+  ## Run container. Use ${D_ARGS[@]+"${D_ARGS[@]}"} to make sure empty arguments pass to vdat  
+docker_command="""docker run --rm ${DOCKER_PLATFORM} \
+    -v "${VDAT_DIR}":/vdat_exe \
+    -v "${DATA_DIR}":/data """
+
+  if ! [[ -z "${OUTPUT_DIR}" ]]; then    
+    docker_command+=""" -v "${OUTPUT_DIR}":/output """
+  fi
+
+docker_command+=""" -w /data \
+    "${VDAT_DOCKER}" \
+    wine /vdat_exe/vdat.exe ${D_ARGS[@]+"${D_ARGS[@]}"} """
+
+echo $docker_command
+
+eval "$docker_command"
+
+
 fi
-#####
+####
