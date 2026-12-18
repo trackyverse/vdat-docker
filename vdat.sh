@@ -71,13 +71,23 @@ else
   D_ARGS=( )
   OUTPUT_DIR=""
 
-  for a in ${args[@]}; do
+  # quote argument so when file path has spaces it stays intact 
+  for a in "${args[@]}"; do
     case "$a" in
       --output=*)
         # separate output folder requested - set up an output mountpoint
       # this is the parent mountpoint, use in docker mount command
       OUT_FOLDER=${a#*=}
-      OUTPUT_DIR="$(cd "$(dirname ${OUT_FOLDER})" && pwd -P)/${OUT_FOLDER}"
+      # dirname here creates the wierd double folder issue /some/path/out this gives /some/path//some/path/out
+      # we need to remove dirname from this and make the out folder prior to giving it it 
+      # we have grabbed the path when we create out_folder but it still doesn't exist for 
+      # the purposes of the container 
+       
+      mkdir -p "${OUT_FOLDER}"
+      # then make the out director using the outfolder but remove dirname this is the host side of the /output mount
+      OUTPUT_DIR="$(cd "$(${OUT_FOLDER})" && pwd -P)"
+ 
+      # OUTPUT_DIR="$(cd "$(dirname ${OUT_FOLDER})" && pwd -P)/${OUT_FOLDER}"
       D_ARGS+=('--output=/output') # give this path to the containerized exe
       ;;
       *) 
@@ -101,20 +111,32 @@ else
   done
 
   ## Run container. Use ${D_ARGS[@]+"${D_ARGS[@]}"} to make sure empty arguments pass to vdat  
-docker_command="""docker run --rm ${DOCKER_PLATFORM} \
-    -v "${VDAT_DIR}":/vdat_exe \
-    -v "${DATA_DIR}":/data """
+# docker_command="""docker run --rm ${DOCKER_PLATFORM} \
+#     -v "${VDAT_DIR}":/vdat_exe \
+#     -v "${DATA_DIR}":/data """
 
-  if ! [[ -z "${OUTPUT_DIR}" ]]; then    
-    docker_command+=""" -v "${OUTPUT_DIR}":/output """
-  fi
+#   if ! [[ -z "${OUTPUT_DIR}" ]]; then    
+#     docker_command+=""" -v "${OUTPUT_DIR}":/output """
+#   fi
 
-docker_command+=""" -w /data \
-    "${VDAT_DOCKER}" \
-    wine /vdat_exe/vdat.exe ${D_ARGS[@]+"${D_ARGS[@]}"} """
+# docker_command+=""" -w /data \
+#     "${VDAT_DOCKER}" \
+#     wine /vdat_exe/vdat.exe ${D_ARGS[@]+"${D_ARGS[@]}"} """
 
-eval "$docker_command"
+# eval "$docker_command"
 
+  docker_cmd=(docker run --rm ${DOCKER_PLATFORM}
+  -v "${VDAT_DIR}":/vdat_exe
+  -v "${DATA_DIR}":/data)
+
+if [[ -n "${OUTPUT_DIR}" ]]; then
+  docker_cmd+=(-v "${OUTPUT_DIR}":/output)
+fi
+
+docker_cmd+=(-w /data "${VDAT_DOCKER}"
+  wine /vdat_exe/vdat.exe ${D_ARGS[@]+"${D_ARGS[@]}"})
+
+"${docker_cmd[@]}"
 
 fi
 ####
