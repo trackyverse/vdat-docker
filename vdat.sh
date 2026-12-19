@@ -111,19 +111,15 @@ else
   done
 
   ## Run container. Use ${D_ARGS[@]+"${D_ARGS[@]}"} to make sure empty arguments pass to vdat  
-# docker_command="""docker run --rm ${DOCKER_PLATFORM} \
-#     -v "${VDAT_DIR}":/vdat_exe \
-#     -v "${DATA_DIR}":/data """
+  ## BH: we can replace the """ which builds one long string with () which creates an array we 
+  ## we can add on to. so the first is the base docker command which is run docker with the 
+  ## the correct platform then mount volume to the directory of vdata to /vdat_exe to the container 
+  ## the mount the directory data_dir which is the file being pased to /data in the container 
+  ## then if output_dir is suppliekd add to the docker cmd using += the output_dir which mounting 
+  ## a volume to /output. Last but not least we give docker cmd the  working directory (-w /data), 
+  ## then the the Docker image to run and call vdat.exe with wine supplied with the args 
+  ## we then can call docker cmd to eval 
 
-#   if ! [[ -z "${OUTPUT_DIR}" ]]; then    
-#     docker_command+=""" -v "${OUTPUT_DIR}":/output """
-#   fi
-
-# docker_command+=""" -w /data \
-#     "${VDAT_DOCKER}" \
-#     wine /vdat_exe/vdat.exe ${D_ARGS[@]+"${D_ARGS[@]}"} """
-
-# eval "$docker_command"
 
   docker_cmd=(docker run --rm ${DOCKER_PLATFORM}
   -v "${VDAT_DIR}":/vdat_exe
